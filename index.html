@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>중고등부 주보 체크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* ===== 여기만 바꾸면 됩니다 =====
+   Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹) 에서 복사한 값을 붙여 넣으세요.
+   비워 두면 '미리보기 모드'(이 브라우저에만 저장)로 동작합니다. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBc_RApxITaKYdaXnaoOoSIVrjQRjDBfOQ",
+  authDomain: "jubo-check.firebaseapp.com",
+  projectId: "jubo-check",
+  storageBucket: "jubo-check.firebasestorage.app",
+  messagingSenderId: "550141002463",
+  appId: "1:550141002463:web:bec8b39fb13836e08b9f6a"
+};
+</script>
+<style>
+/* VOICE  조용하고 단정한 교회 주보. 입력은 크게, 장식은 적게
+   IDEA   접힌 주보 한 장 — 종이 위에 예배순서표가 그대로 있고 칸이 곧 입력란
+   PICTURE 예배순서 표 자체가 화면의 주인공
+   COLOUR 종이색 바탕, 깊은 녹청(#1f4e4a) 한 색, 확인 표시만 따뜻한 금색
+   TYPE   제목 고운바탕, 본문 Noto Sans KR */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef0ec,#111816);--paper:light-dark(#fffefb,#18211f);--ink:light-dark(#1b2624,#e6ece9);
+ --mute:light-dark(#66736f,#93a39e);--line:light-dark(#dfe3dd,#2a3632);--main:light-dark(#1f4e4a,#7cc2b8);
+ --soft:light-dark(#e6efec,#20302d);--gold:light-dark(#b7791f,#e0b158);--field:light-dark(#f7f8f5,#121a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{word-break:keep-all;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+input,textarea,button{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .in{max-width:760px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wk{display:flex;align-items:center;gap:4px;flex:1}
+.nav{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-size:20px}
+.wk input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 10px;font-size:16px}
+.st{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.dot.on{background:#2f9e6b}.dot.err{background:#c94a3a}
+</style>
+<header class="top"><div class="in">
+  <div class="wk">
+    <button class="nav" id="prev" aria-label="지난 주">‹</button>
+    <input type="date" id="date" aria-label="예배 날짜">
+    <button class="nav" id="next" aria-label="다음 주">›</button>
+  </div>
+  <div class="st"><span class="dot" id="dot"></span><span id="stat">연결 중…</span></div>
+</div></header>
+
+<style>
+main{max-width:760px;margin:20px auto 60px;padding:0 12px}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(0,0,0,.35);padding:clamp(20px,5vw,44px)}
+h1{font-family:"Gowun Batang",serif;font-size:clamp(26px,6vw,36px);line-height:1.15;margin:0 0 4px;text-wrap:balance;text-align:center}
+.sub{text-align:center;color:var(--mute);font-size:14px;margin:0 0 26px}
+.demo{background:var(--soft);color:var(--main);font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:18px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 0 8px;border-bottom:2px solid var(--main);padding-bottom:6px}
+.sec h2{font-size:18px;margin:0;color:var(--main)}
+.team{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.team input{width:9em}
+.f{width:100%;border:1px solid transparent;background:var(--field);border-radius:8px;padding:9px 10px;font-size:16px;transition:border-color .15s,background .15s}
+.f:hover{border-color:var(--line)}.f:focus{border-color:var(--main);background:var(--paper);outline:none}
+.f::placeholder{color:var(--mute);opacity:.7}
+textarea.f{resize:vertical;min-height:44px;line-height:1.5}
+</style>
+<main>
+<div class="paper">
+  <div class="demo" id="demo" hidden>미리보기 모드예요 — 이 브라우저에만 저장됩니다. Firebase 설정을 넣으면 모든 선생님 화면에 실시간으로 반영돼요.</div>
+  <h1 id="title">중고등부 예배</h1>
+  <p class="sub">칸을 눌러 적으면 자동 저장되고, 다른 선생님 화면에도 바로 보입니다.</p>
+
+  <style>
+  .rows{display:grid;gap:6px}
+  .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 44px 32px;gap:6px;align-items:center}
+  .row .lab{font-weight:700;font-size:15px}
+  .row .lab .f{font-weight:700;padding-inline:8px}
+  .chk{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font-size:18px;color:var(--line)}
+  .chk[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
+  .x{width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:18px;border-radius:8px;opacity:.5}
+  .x:hover{opacity:1;background:var(--soft)}
+  .add{margin-top:8px;border:1px dashed var(--line);background:none;border-radius:10px;padding:10px 14px;color:var(--main);font-size:14px;min-height:44px}
+  .prog{font-size:13px;color:var(--mute)}
+  @media(max-width:600px){
+    .row{grid-template-columns:minmax(0,1fr) 44px 32px;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+    .row .lab{grid-column:1/-1}
+    .team input{width:7em}
+  }
+  </style>
+  <div class="sec">
+    <h2>예배순서</h2>
+    <label class="team">예배위원 <input class="f" data-k="team" placeholder="예: 고2"></label>
+  </div>
+  <div class="rows" id="rows"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <button class="add" id="addRow">+ 순서 추가</button>
+    <span class="prog" id="prog"></span>
+  </div>
+
+  <style>
+  .notes{display:grid;gap:6px}
+  .note{display:grid;grid-template-columns:22px minmax(0,1fr) 32px;gap:6px;align-items:start}
+  .note .n{color:var(--main);font-weight:700;padding-top:9px;text-align:right}
+  </style>
+  <div class="sec"><h2>광고</h2></div>
+  <div class="notes" id="notes"></div>
+  <button class="add" id="addNote">+ 광고 추가</button>
+
+  <div class="sec"><h2>이번 달 생일자</h2></div>
+  <textarea class="f" data-k="bday" rows="2" placeholder="예: 안소율(25일) 구자영T(27일)"></textarea>
+</div>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--main);background:var(--main);color:var(--paper);font-weight:500}
+.btn.ghost{background:none;color:var(--main)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.edited{font-size:13px;color:var(--mute);margin-top:10px}
+@media print{.top,.tools,.add,.x,.demo,.sub,.edited{display:none!important}body{background:#fff}.paper{border:0;box-shadow:none}.f{background:none;border:0}}
+</style>
+<div class="tools">
+  <button class="btn" id="copy">주보 글로 복사</button>
+  <button class="btn ghost" id="pull">지난주 순서·광고 가져오기</button>
+  <button class="btn ghost" id="clear">확인 표시 모두 지우기</button>
+</div>
+<p class="edited" id="edited"></p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1800)};
+
+/* 한글 파일(10월 4일) 순서를 기본값으로 */
+const DEFAULT_ROWS=['신앙고백','경배와 찬양','대표기도','교독문','성경봉독','강론','봉헌','봉헌기도','주기도문','광고'];
+const defaults=()=>{const rows={},notes={};
+  DEFAULT_ROWS.forEach((l,i)=>rows['r'+(i+1)]={label:l,text:'',done:false,ord:i+1});
+  return{team:'',bday:'',rows,notes};};
+
+/* ---- 날짜 ---- */
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const nextSunday=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+(7-d.getDay())%7);return d};
+const shift=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+let week=/^#\d{4}-\d{2}-\d{2}$/.test(location.hash)?location.hash.slice(1):ymd(nextSunday());
+
+/* ---- 저장소: Firebase 또는 미리보기(localStorage) ---- */
+let store, data=null, unsub=null;
+const cfg=window.FIREBASE_CONFIG||{};
+async function makeStore(){
+  if(cfg.apiKey&&cfg.projectId){
+    const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
+    const {initializeApp}=await import(B+'firebase-app.js');
+    const F=await import(B+'firebase-firestore.js');
+    const db=F.getFirestore(initializeApp(cfg));
+    const ref=w=>F.doc(db,'weeks',w);
+    return{
+      watch(w,cb,err){return F.onSnapshot(ref(w),s=>cb(s.exists()?s.data():null,s.metadata.fromCache),err)},
+      async create(w,obj){await F.setDoc(ref(w),{...obj,updatedAt:F.serverTimestamp()},{merge:true})},
+      async patch(w,obj){const o={...obj,updatedAt:F.serverTimestamp()};
+        for(const k in o)if(o[k]===undefined)o[k]=F.deleteField();
+        await F.updateDoc(ref(w),o)},
+      async get(w){const s=await F.getDoc(ref(w));return s.exists()?s.data():null}
+    };
+  }
+  $('#demo').hidden=false;
+  const key=w=>'jubo:'+w, bc=('BroadcastChannel' in window)?new BroadcastChannel('jubo'):null;
+  const read=w=>{try{return JSON.parse(localStorage.getItem(key(w)))}catch{return null}};
+  const write=(w,o)=>{try{localStorage.setItem(key(w),JSON.stringify(o))}catch{} bc&&bc.postMessage(w)};
+  const setPath=(o,p,v)=>{const ks=p.split('.');let t=o;ks.slice(0,-1).forEach(k=>t=t[k]??=({}));v===undefined?delete t[ks.at(-1)]:t[ks.at(-1)]=v};
+  const subs=new Set();bc&&(bc.onmessage=e=>subs.forEach(s=>s.w===e.data&&s.cb(read(s.w),false)));
+  return{
+    watch(w,cb){const s={w,cb};subs.add(s);setTimeout(()=>cb(read(w),false));return()=>subs.delete(s)},
+    async create(w,obj){write(w,{...obj,updatedAt:Date.now()});subs.forEach(s=>s.w===w&&s.cb(read(w),false))},
+    async patch(w,obj){const o=read(w)||{};for(const k in obj)setPath(o,k,obj[k]);o.updatedAt=Date.now();write(w,o);subs.forEach(s=>s.w===w&&s.cb(read(w),false))},
+    async get(w){return read(w)}
+  };
+}
+
+/* ---- 화면 ---- */
+const sorted=o=>Object.entries(o||{}).sort((a,b)=>(a[1].ord||0)-(b[1].ord||0));
+let shape='';
+function render(){
+  const d=parse(week);
+  $('#title').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 중고등부 예배`;
+  $('#date').value=week;
+  if(!data){$('#rows').innerHTML='';$('#notes').innerHTML='';return}
+  const rows=sorted(data.rows), notes=sorted(data.notes);
+  const sig=rows.map(r=>r[0]).join()+'|'+notes.map(n=>n[0]).join();
+  if(sig!==shape){
+    shape=sig;
+    const act=document.activeElement?.dataset?.k;
+    $('#rows').innerHTML=rows.map(([id])=>`<div class="row">
+      <div class="lab"><input class="f" data-k="rows.${id}.label" aria-label="순서 이름"></div>
+      <input class="f" data-k="rows.${id}.text" placeholder="-" aria-label="내용">
+      <button class="chk" data-done="${id}" aria-label="확인">✓</button>
+      <button class="x" data-delrow="${id}" aria-label="순서 삭제">×</button></div>`).join('');
+    $('#notes').innerHTML=notes.map(([id],i)=>`<div class="note"><span class="n">${i+1}</span>
+      <textarea class="f" rows="1" data-k="notes.${id}.text" placeholder="광고 내용" aria-label="광고 ${i+1}"></textarea>
+      <button class="x" data-delnote="${id}" aria-label="광고 삭제">×</button></div>`).join('');
+    if(act){const el=document.querySelector(`[data-k="${act}"]`);el&&el.focus()}
+  }
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    if(el===document.activeElement||pending.has(el.dataset.k))return;
+    const v=el.dataset.k.split('.').reduce((o,k)=>o?.[k],data)??'';
+    if(el.value!==v)el.value=v; if(el.tagName==='TEXTAREA')fit(el);
+  });
+  document.querySelectorAll('[data-done]').forEach(b=>b.setAttribute('aria-pressed',!!data.rows[b.dataset.done]?.done));
+  const done=rows.filter(r=>r[1].done).length;
+  $('#prog').textContent=rows.length?`확인 ${done} / ${rows.length}`:'';
+  const u=data.updatedAt, t=u?.toDate?u.toDate():(typeof u==='number'?new Date(u):null);
+  $('#edited').textContent=t?`마지막 수정 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`:'';
+}
+const fit=el=>{el.style.height='auto';el.style.height=el.scrollHeight+2+'px'};
+
+function status(cls,txt){$('#dot').className='dot '+cls;$('#stat').textContent=txt}
+
+/* ---- 주 바꾸기 / 구독 ---- */
+let timer;
+function open(w){
+  week=w; history.replaceState(null,'','#'+w); data=null; shape=''; pending.clear(); render();
+  unsub&&unsub(); status('','불러오는 중…');
+  clearTimeout(timer); timer=setTimeout(()=>status('err','연결이 늦어요 — 인터넷을 확인해 주세요'),10000);
+  let creating=false;
+  unsub=store.watch(w,async(d,cached)=>{
+    if(!d){ if(cached||creating)return; creating=true; await store.create(w,defaults()).catch(fail); return }
+    if(!cached){clearTimeout(timer);status('on',cfg.apiKey?'실시간 연결됨':'미리보기')}
+    data=d; render();
+  },fail);
+}
+function fail(e){clearTimeout(timer);console.error(e);status('err','저장 실패 — 새로고침해 주세요')}
+
+/* ---- 입력 저장 (멈추고 0.5초 뒤) ---- */
+const pending=new Map();
+document.addEventListener('input',e=>{
+  const k=e.target.dataset?.k; if(!k||!data)return;
+  if(e.target.tagName==='TEXTAREA')fit(e.target);
+  clearTimeout(pending.get(k));
+  pending.set(k,setTimeout(()=>{pending.delete(k);status('','저장 중…');
+    store.patch(week,{[k]:e.target.value}).then(()=>status('on',cfg.apiKey?'저장됨':'미리보기')).catch(fail)},500));
+});
+document.addEventListener('focusout',e=>{const k=e.target.dataset?.k;if(k&&pending.has(k)){clearTimeout(pending.get(k));pending.delete(k);store.patch(week,{[k]:e.target.value}).catch(fail)}});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!data)return;
+  if(b.dataset.done){const id=b.dataset.done;store.patch(week,{[`rows.${id}.done`]:!data.rows[id]?.done}).catch(fail)}
+  if(b.dataset.delrow){const r=data.rows[b.dataset.delrow];if(confirmTwice(b,`'${r?.label||''}' 삭제?`))store.patch(week,{[`rows.${b.dataset.delrow}`]:undefined}).catch(fail)}
+  if(b.dataset.delnote){if(confirmTwice(b,'삭제?'))store.patch(week,{[`notes.${b.dataset.delnote}`]:undefined}).catch(fail)}
+});
+/* 실수 삭제 방지: 한 번 더 눌러야 삭제 */
+function confirmTwice(b,msg){if(b.dataset.arm){return true}b.dataset.arm=1;b.textContent='?';toast(msg+' 한 번 더 누르면 삭제돼요');setTimeout(()=>{delete b.dataset.arm;b.textContent='×'},2500);return false}
+
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const maxOrd=o=>Math.max(0,...Object.values(o||{}).map(x=>x.ord||0));
+$('#addRow').onclick=()=>data&&store.patch(week,{[`rows.${nid('r')}`]:{label:'새 순서',text:'',done:false,ord:maxOrd(data.rows)+1}}).catch(fail);
+$('#addNote').onclick=()=>data&&store.patch(week,{[`notes.${nid('n')}`]:{text:'',ord:maxOrd(data.notes)+1}}).catch(fail);
+
+$('#prev').onclick=()=>open(shift(week,-7));
+$('#next').onclick=()=>open(shift(week,7));
+$('#date').onchange=e=>e.target.value&&open(e.target.value);
+
+$('#pull').onclick=async()=>{
+  const prev=await store.get(shift(week,-7)).catch(()=>null);
+  if(!prev){toast('지난주 주보가 없어요');return}
+  const rows={},notes={};
+  sorted(prev.rows).forEach(([id,r])=>rows[id]={label:r.label,text:'',done:false,ord:r.ord});
+  sorted(prev.notes).forEach(([id,n])=>notes[id]={text:n.text,ord:n.ord});
+  if(!$('#pull').dataset.arm){$('#pull').dataset.arm=1;toast('이번 주 순서·광고를 덮어써요. 한 번 더 누르세요');setTimeout(()=>delete $('#pull').dataset.arm,3000);return}
+  delete $('#pull').dataset.arm;
+  await store.patch(week,{rows,notes,team:prev.team||''}).catch(fail); toast('가져왔어요');
+};
+$('#clear').onclick=()=>{if(!data)return;const o={};Object.keys(data.rows||{}).forEach(id=>o[`rows.${id}.done`]=false);store.patch(week,o).catch(fail)};
+
+$('#copy').onclick=async()=>{
+  if(!data)return;
+  const lines=[$('#title').textContent,'',`<예배순서>${data.team?'    예배위원 - '+data.team:''}`];
+  sorted(data.rows).forEach(([,r])=>lines.push(`${r.label}  ${r.text||'-'}`));
+  lines.push('','<광고>');sorted(data.notes).forEach(([,n],i)=>n.text&&lines.push(`${i+1}. ${n.text}`));
+  if(data.bday)lines.push('','<이번달 생일자>',data.bday);
+  try{await navigator.clipboard.writeText(lines.join('\n'));toast('복사했어요 — 한글에 붙여 넣으세요')}
+  catch{toast('복사가 막혔어요')}
+};
+
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(/^\d{4}-\d{2}-\d{2}$/.test(h)&&h!==week)open(h)});
+
+render();
+makeStore().then(s=>{store=s;open(week)}).catch(fail);
+}
+</script>
+</body>
+</html>
